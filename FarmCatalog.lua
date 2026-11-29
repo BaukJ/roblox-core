@@ -1,0 +1,232 @@
+local Catalog = { StartingCoins = 10, Crops = {}, Categories = {"Grains", "Bushes", "Saplings", "Candy"}, Order = {Grains = {}, Bushes = {}, Saplings = {}, Candy = {}} }
+
+local baseYields={Grains=2,Bushes=3,Saplings=4}
+
+local function add(category, id, name, produce, price, harvests, color)
+	local yield=baseYields[category]
+	local crop = {
+		Id = id, Category = category, Name = name, Produce = produce, Price = price,
+		Yield = yield, Harvests = harvests,
+		UnitPrice = price / 2, Color = color,
+	}
+	if category=="Grains" then
+		crop.Name="Bag of "..produce:lower().." seeds"
+	else
+		-- Spread the lifetime sale value across the full harvest count.
+		crop.UnitPrice=crop.Price*(category=="Bushes" and 1.9 or 2.4)/(yield*harvests)
+	end
+	Catalog.Crops[id] = crop
+	table.insert(Catalog.Order[category], crop)
+end
+
+add("Grains", "Wheat", "Wheat seed", "Wheat", 10, 1, "ECD17A")
+add("Grains", "Barley", "Barley seed", "Barley", 60, 1, "C8BA69")
+add("Grains", "Oats", "Oat seed", "Oats", 360, 1, "E8CCA4")
+add("Grains", "Rye", "Rye seed", "Rye", 2160, 1, "A9B16F")
+add("Grains", "Rice", "Rice seed", "Rice", 12960, 1, "D7E2B3")
+add("Grains", "Millet", "Millet seed", "Millet", 77760, 1, "F1BD53")
+add("Grains", "Corn", "Corn seed", "Corn", 544320, 1, "FFBB43")
+add("Grains", "Sorghum", "Sorghum seed", "Sorghum", 3810240, 1, "C95E4C")
+add("Grains", "Teff", "Teff seed", "Teff", 26671680, 1, "BB805C")
+add("Grains", "Quinoa", "Quinoa seed", "Quinoa", 186701760, 1, "EE9784")
+add("Grains", "Amaranth", "Amaranth seed", "Amaranth", 1493614080, 1, "B45B8D")
+add("Grains", "GoldenCorn", "Golden corn seed", "Golden corn", 11948912640, 1, "FFD966")
+add("Grains", "SunRice", "Sun rice seed", "Sun rice", 95591301120, 1, "FFF1BD")
+add("Grains", "MoonMillet", "Moon millet seed", "Moon millet", 764730408960, 1, "AEC8F7")
+
+-- Base coins from selling one harvest, as a percentage of the seed bag price.
+-- Later grains can multiply through replanting.
+local grainRecovery={
+	Oats=90, Rye=78, Rice=67, Millet=57, Corn=47, Sorghum=39,
+	Teff=32, Quinoa=26, Amaranth=21, GoldenCorn=17, SunRice=14, MoonMillet=11,
+}
+for id,percent in grainRecovery do
+	local grain=Catalog.Crops[id]
+	grain.UnitPrice=grain.Price*percent/(100*grain.Yield)
+end
+
+add("Bushes", "Blueberry", "Blueberry bush", "Blueberry", 5000, 3, "667AD0")
+add("Bushes", "Raspberry", "Raspberry bush", "Raspberry", 25000, 6, "D44871")
+add("Bushes", "Boysenberry", "Boysenberry bush", "Boysenberry", 125000, 7, "A25D7C")
+add("Bushes", "Blackberry", "Blackberry bush", "Blackberry", 625000, 4, "734B83")
+add("Bushes", "Gooseberry", "Gooseberry bush", "Gooseberry", 3125000, 8, "B4CC67")
+add("Bushes", "Blackcurrant", "Blackcurrant bush", "Blackcurrant", 15625000, 4, "625492")
+add("Bushes", "Redcurrant", "Redcurrant bush", "Redcurrant", 78125000, 5, "EB5C54")
+add("Bushes", "Salmonberry", "Salmonberry bush", "Salmonberry", 390625000, 8, "F29068")
+add("Bushes", "Elderberry", "Elderberry bush", "Elderberry", 1953125000, 10, "585080")
+add("Bushes", "GoldenCurrant", "Golden currant bush", "Golden currant", 9765625000, 7, "F2B54C")
+add("Bushes", "Huckleberry", "Huckleberry bush", "Huckleberry", 48828125000, 6, "595FA5")
+add("Bushes", "Honeyberry", "Honeyberry bush", "Honeyberry", 244140625000, 9, "6885B4")
+
+add("Saplings", "Apple", "Apple sapling", "Apple", 1000000, 10, "E95A54")
+add("Saplings", "Pear", "Pear sapling", "Pear", 3500000, 15, "D1CD68")
+add("Saplings", "Apricot", "Apricot sapling", "Apricot", 12000000, 11, "FFB767")
+add("Saplings", "Orange", "Orange sapling", "Orange", 41000000, 12, "FF9B45")
+add("Saplings", "Lychee", "Lychee sapling", "Lychee", 142000000, 17, "DA7486")
+add("Saplings", "Peach", "Peach sapling", "Peach", 489000000, 18, "FFB18E")
+add("Saplings", "Plum", "Plum sapling", "Plum", 1690000000, 14, "AA6CC2")
+add("Saplings", "Pomegranate", "Pomegranate sapling", "Pomegranate", 5830000000, 13, "B84858")
+add("Saplings", "Cherry", "Cherry sapling", "Cherry", 20100000000, 20, "C83D59")
+add("Saplings", "Mango", "Mango sapling", "Mango", 69400000000, 16, "F4A95A")
+add("Saplings", "Guava", "Guava sapling", "Guava", 239000000000, 18, "82B560")
+add("Saplings", "Starfruit", "Starfruit sapling", "Starfruit", 826000000000, 19, "FFE477")
+
+local timingRanges={
+	Grains={8,600,3,120},
+	Bushes={55,1800,12,300},
+	Saplings={260,3600,28,900},
+}
+for category,range in timingRanges do
+	local crops=Catalog.Order[category]
+	local growStart,growEnd,ripenStart,ripenEnd=table.unpack(range)
+	for index,crop in crops do
+		local progress=(index-1)/(#crops-1)
+		crop.Grow=math.round(growStart*(growEnd/growStart)^progress)
+		crop.Ripen=math.round(ripenStart*(ripenEnd/ripenStart)^progress)
+	end
+end
+
+-- Later bushes keep their own timings so the earlier crops retain their pacing.
+add("Bushes", "Lingonberry", "Lingonberry bush", "Lingonberry", 390625000000, 7, "DF394C")
+add("Bushes", "Cloudberry", "Cloudberry bush", "Cloudberry", 625000000000, 9, "FFAD3C")
+add("Bushes", "SeaBuckthorn", "Sea buckthorn bush", "Sea buckthorn", 975000000000, 10, "EF792B")
+Catalog.Crops.Lingonberry.Grow, Catalog.Crops.Lingonberry.Ripen = 1950, 325
+Catalog.Crops.Cloudberry.Grow, Catalog.Crops.Cloudberry.Ripen = 2120, 350
+Catalog.Crops.SeaBuckthorn.Grow, Catalog.Crops.SeaBuckthorn.Ripen = 2300, 380
+
+-- Add endgame crops above the core tiers without retiming existing plants.
+for _,entry in {
+	{"CrimsonSpelt","Crimson Spelt",820000000000,635,127,.114,"E17875"},
+	{"OpalSorghum","Opal Sorghum",900000000000,680,136,.117,"BAE5DA"},
+	{"DragonAmaranth","Dragon Amaranth",975000000000,725,145,.12,"D570BD"},
+} do
+	local id,name,price,grow,ripen,recovery,color=table.unpack(entry)
+	add("Grains",id,name,name,price,1,color)
+	local crop=Catalog.Crops[id]
+	crop.Grow,crop.Ripen,crop.UnitPrice=grow,ripen,price*recovery/crop.Yield
+end
+
+for _,entry in {
+	{"BloodOrange","Blood Orange",875000000000,3820,925,18,"F48248"},
+	{"BlackSapote","Black Sapote",925000000000,4050,950,19,"9C9F50"},
+	{"IceCreamBean","Ice Cream Bean",990000000000,4280,975,20,"BDCF70"},
+} do
+	local id,name,price,grow,ripen,harvests,color=table.unpack(entry)
+	add("Saplings",id,name.." sapling",name,price,harvests,color)
+	local crop=Catalog.Crops[id]
+	crop.Grow,crop.Ripen=grow,ripen
+end
+
+-- Jingles' candy crops. Their harvest is paid in candy canes, which never enter the Bag.
+-- Category picks the footprint and art rules; they live in their own Candy list, away from the stalls.
+local function candy(category,id,name,price,grow,ripen,yield,harvests)
+	local crop={Id=id,Category=category,Name=name,Produce="Candy cane",Price=0,CandyPrice=price,Candy=true,
+		Yield=yield,Harvests=harvests,UnitPrice=0,Color="D8283A",Grow=grow,Ripen=ripen}
+	Catalog.Crops[id]=crop
+	table.insert(Catalog.Order.Candy,crop)
+end
+candy("Grains","CandyCane","Candy-cane seed",1,0,180,3,1)
+candy("Bushes","CandyBush","Candy-cane bush",100,600,120,10,25)
+candy("Saplings","CandyForest","Candy-cane forest",10000,0,1200,15000,1)
+
+-- Jingles' giant winter tree is bought with candy canes and pays Gems directly.
+local christmasGemTree={Id="ChristmasGemTree",Category="Saplings",Name="Christmas Gem Tree",Produce="Christmas Gem Tree",
+	Price=0,CandyPrice=100000,Candy=true,Gem=true,Footprint=4,Yield=20,GemYield=20,Harvests=50,UnitPrice=0,
+	Color="2F7451",Grow=3600,Ripen=300}
+Catalog.Crops.ChristmasGemTree=christmasGemTree
+table.insert(Catalog.Order.Candy,christmasGemTree)
+
+function Catalog.PedlarTrade(coins,level,gems,choose)
+	local budget=math.max(60,math.max(0,coins)*.22+math.max(0,level-1)*100)
+	local candidates={}
+	for _,category in {"Grains","Bushes","Saplings"} do
+		for _,crop in Catalog.Order[category] do
+			local unit=Catalog.UnitPrice(crop)
+			if crop.Price<=budget and unit*3<=budget then table.insert(candidates,crop) end
+		end
+	end
+	table.sort(candidates,function(a,b) return a.Price==b.Price and a.Id<b.Id or a.Price<b.Price end)
+	local first=math.max(1,#candidates-3)
+	local crop=candidates[choose(first,#candidates)]
+	local count=math.clamp(math.ceil(budget*.35*math.sqrt(gems/100)/Catalog.UnitPrice(crop)),3,24)
+	return crop.Id,count
+end
+
+function Catalog.CropTime(now,wetAt,source)
+	return wetAt and now+math.clamp(now-wetAt,0,source.Duration)*(source.Multiplier-1) or now
+end
+
+function Catalog.RealCropTime(target,wetAt,source)
+	if not wetAt or target<=wetAt then return target end
+	local accelerated=math.min(source.Duration,(target-wetAt)/source.Multiplier)
+	return target-accelerated*(source.Multiplier-1)
+end
+
+function Catalog.Water(entry,now,key,sources)
+	local previous=sources[entry.WetSource]
+	if entry.WetAt and now<entry.WetAt+previous.Duration then return false end
+	local elapsed=Catalog.CropTime(now,entry.WetAt,previous)-now
+	if now+elapsed>=entry.ReadyAt then return false end
+	entry.Started-=elapsed
+	entry.GrowAt-=elapsed
+	entry.ReadyAt-=elapsed
+	entry.WetAt=now
+	entry.WetSource=key
+	return true
+end
+
+Catalog.RebirthMinimum=10000000
+Catalog.BonusMaxRank=60
+Catalog.BonusAttributes={Price="SellBonus_",Yield="YieldBonus_",Harvest="HarvestBonus_"}
+Catalog.BonusFields={Price="Bonuses",Yield="YieldBonuses",Harvest="HarvestBonuses"}
+local harvestCaps={Grains=2,Bushes=5,Saplings=10}
+Catalog.GlobalSaleMaxRank=200
+Catalog.GlobalSaleAttribute="GlobalSaleRank"
+
+function Catalog.BonusCap(crop,kind)
+	return kind=="Harvest" and (crop.Candy and 0 or harvestCaps[crop.Category]) or Catalog.BonusMaxRank
+end
+function Catalog.Harvests(crop,rank)
+	return crop.Harvests+math.clamp(rank or 0,0,Catalog.BonusCap(crop,"Harvest"))
+end
+function Catalog.GlobalSaleCost(rank)
+	return math.ceil(20*1.065^rank)
+end
+function Catalog.GlobalSalePercent(rank)
+	return math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)/2
+end
+function Catalog.SaleAmount(basePrice,quantity,globalRank)
+	local rank=math.clamp(globalRank or 0,0,Catalog.GlobalSaleMaxRank)
+	return math.round(basePrice*quantity*(200+rank)/200)
+end
+function Catalog.Yield(crop,rank)
+	return crop.Yield+(rank or 0)
+end
+function Catalog.RebirthTokens(earnedCoins)
+	if earnedCoins<Catalog.RebirthMinimum then return 0 end
+	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
+end
+function Catalog.BonusCost(rank,kind)
+	if kind=="Harvest" then return math.ceil(25*2.6^rank) end
+	return math.ceil((kind=="Yield" and 3 or 2)*1.65^rank)
+end
+function Catalog.Round(value)
+	return math.round(value)
+end
+function Catalog.UnitPrice(crop,rank)
+	return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
+end
+function Catalog.FormatCoins(value)
+	if value<1000 then return tostring(Catalog.Round(value)) end
+	return require(script.Parent.NumberFormat).Compact(value)
+end
+function Catalog.Item(key)
+	if typeof(key)~="string" then return end
+	local kind,id=key:match("^(%a+):(%w+)$")
+	if kind=="Seed" or kind=="Produce" then return Catalog.Crops[id],kind end
+end
+function Catalog.Plantable(key)
+	local crop,kind=Catalog.Item(key)
+	if crop and (kind=="Seed" or crop.Category=="Grains" and kind=="Produce") then return crop,kind end
+end
+return Catalog
