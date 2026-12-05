@@ -71,6 +71,26 @@ function UI.TouchAction(actions,name,x,y,visible,avoidJump)
   end
  end
 end
+-- Place a touch action on a quarter-circle around Roblox's Jump button.
+function UI.TouchActionAroundJump(actions,name,angleDegrees,radius,visible)
+ local button=actions:GetButton(name)
+ if not button then return end
+ button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5);button.Visible=visible
+ local touch=game.Players.LocalPlayer.PlayerGui:FindFirstChild("TouchGui")
+ local jump=touch and touch:FindFirstChild("JumpButton",true)
+ if not jump or not jump.Visible then
+  if angleDegrees>=157.5 then UI.TouchAction(actions,name,188,160,visible,false)
+  elseif angleDegrees>=112.5 then UI.TouchAction(actions,name,159,229,visible,false)
+  else UI.TouchAction(actions,name,90,258,visible,false) end
+  return
+ end
+ local parent=button.Parent
+ local center=jump.AbsolutePosition+jump.AbsoluteSize/2
+ local angle=math.rad(angleDegrees)
+ local offset=Vector2.new(math.cos(angle),-math.sin(angle))*radius
+ local position=center+offset-parent.AbsolutePosition
+ button.Position=UDim2.fromOffset(position.X,position.Y)
+end
 -- Rich text colours only currency; shortages retain their red emphasis.
 function UI.Requirement(text,missing)
  return missing and '<font color="#F46F69">'..text..'</font>' or text
