@@ -113,6 +113,11 @@ function UI.TouchActionAroundJump(actions,name,angleDegrees,radius,visible)
  button.Position=UDim2.fromOffset(position.X,position.Y)
 end
 -- Rich text colours only currency; shortages retain their red emphasis.
+function UI.CoinShortfall(missing,format)
+ if missing<=0 then return "" end
+ return format(missing)..(missing==1 and " coin short" or " coins short")
+end
+
 function UI.Requirement(text,missing)
  return missing and '<font color="#F46F69">'..text..'</font>' or text
 end
@@ -407,6 +412,74 @@ function UI.Repeat(button,callback)
  local activated=button.Activated:Connect(function() if os.clock()>suppressUntil then callback() end end)
  button.Destroying:Connect(function() cancel(); began:Disconnect(); ended:Disconnect(); focus:Disconnect(); activated:Disconnect() end)
 end
+-- Shared item hierarchy: quantity over the preview, then name and stack value.
+function UI.SaleTile(grid, name, caption, open)
+ local row=UI.Button(grid,"",UDim2.new(),nil,open)
+ row.Name=name
+ row.LayoutOrder=#grid:GetChildren()
+ local quantity=UI.Text(row,"",UDim2.fromOffset(34,22),UDim2.fromOffset(6,5),13)
+ quantity.Name="Quantity"
+ quantity.AutomaticSize=Enum.AutomaticSize.X
+ quantity.TextWrapped=false
+ quantity.BackgroundColor3=UI.Colors.Panel
+ quantity.BackgroundTransparency=.05
+ quantity.ZIndex=4
+ quantity.Font=Enum.Font.GothamBold
+ local pad=Instance.new("UIPadding",quantity)
+ pad.PaddingLeft=UDim.new(0,5)
+ pad.PaddingRight=UDim.new(0,5)
+ Instance.new("UICorner",quantity).CornerRadius=UDim.new(0,7)
+ local title=UI.Text(row,caption,UDim2.new(1,-8,0,38),UDim2.fromOffset(4,82),15)
+ title.Font=Enum.Font.GothamBold
+ local value=UI.Text(row,"",UDim2.new(1,-8,0,30),UDim2.fromOffset(4,120),18)
+ value.Name="Subtotal"
+ value.Font=Enum.Font.GothamBold
+ return row,quantity,value
+end
+
+-- A bounded sale card keeps the preview, price and controls together on wide screens.
+function UI.SaleCard(body, title)
+ local holder=UI.Row(body,164)
+ holder.Name="SaleQuantity"
+ holder.BackgroundTransparency=1
+ local card=UI.Row(holder,164)
+ card.Name="SaleCard"
+ card.AnchorPoint=Vector2.new(.5,0)
+ card.Position=UDim2.fromScale(.5,0)
+ card.Size=UDim2.fromScale(1,1)
+ Instance.new("UISizeConstraint",card).MaxSize=Vector2.new(500,164)
+ card.BackgroundColor3=Color3.fromHex("244744")
+
+ local heading=UI.Text(card,title,UDim2.new(1,-78,0,28),UDim2.fromOffset(68,4),17)
+ heading.Name="SaleHeading"
+ heading.TextXAlignment=Enum.TextXAlignment.Left
+ heading.Font=Enum.Font.GothamBold
+ local unit=UI.Text(card,"",UDim2.new(1,-78,0,22),UDim2.fromOffset(68,31),14)
+ unit.Name="UnitPrice"
+ unit.TextXAlignment=Enum.TextXAlignment.Left
+ local controls=UI.Row(card,56)
+ controls.Name="QuantityControls"
+ controls.Position=UDim2.fromOffset(6,56)
+ controls.BackgroundTransparency=1
+ local amount=UI.Text(controls,"",UDim2.new(1,0,0,28))
+ amount.Name="Quantity"
+ return card,controls,amount,unit
+end
+
+-- Both the slider and the step buttons use the same live inventory range.
+function UI.SaleSteps(card,getRange,choose)
+ local function addStep(name,caption,index,delta)
+  local button=UI.Button(card,caption,UDim2.new(1/3,-8,0,44),UDim2.new(index/3,4,0,118),function()
+   local minimum,maximum,current=getRange()
+   choose(delta and math.clamp(current+delta,minimum,maximum) or maximum)
+  end)
+  button.Name=name
+ end
+ addStep("Decrease","−1",0,-1)
+ addStep("Increase","+1",1,1)
+ addStep("Max","Max",2)
+end
+
 function UI.Slider(parent,getRange,preview,commit)
  local track=Instance.new("TextButton"); track.Text=""; track.Size=UDim2.new(.48,0,0,16); track.Position=UDim2.new(.26,0,0,36)
  track.BackgroundColor3=Color3.fromRGB(72,88,104); track.AutoButtonColor=false; track.Parent=parent

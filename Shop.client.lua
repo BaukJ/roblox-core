@@ -161,7 +161,10 @@ end
 local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destroy() end end
 local function watch(fn) table.insert(refreshers,fn); fn() end
 local function quoteText(quote,separator,shortFrame)
- local costs={UI.Requirement("◉ "..compact(quote.Cash),cash.Value<quote.Cash)}
+ local missing=quote.Cash-cash.Value
+ local price="◉ "..compact(quote.Cash)
+ if missing>0 then price..=" ("..UI.CoinShortfall(missing,compact)..")" end
+ local costs={UI.Requirement(price,missing>0)}
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
   local available=bag[ore].Value+warehouse[ore].Value
@@ -261,7 +264,7 @@ local function showPickaxeStats(id,spec,remaining,wholeMiner)
  card.Size=UDim2.new(1,-24,1,inBag and -110 or -24)
  card.BackgroundColor3=UI.Colors.Panel;card.ZIndex=51
  local limits=Instance.new("UISizeConstraint",card);limits.MaxSize=Vector2.new(420,610)
- local closeStats=UI.Button(card,"×",UDim2.fromOffset(36,36),UDim2.new(1,-56,0,6),closePickaxeStats)
+ local closeStats=UI.Button(card,"×",UDim2.fromOffset(42,42),UDim2.new(1,-54,0,8),closePickaxeStats)
  closeStats.Name="CloseStats";closeStats.TextSize=23
 
  local scroll=UI.Scroll(card,UDim2.new(1,-24,1,-20),UDim2.fromOffset(12,12))
@@ -631,7 +634,7 @@ local function drawSell()
  local storage=source=="Bag" and bag or warehouse
  local ore=transferSelection and transferSelection.Source=="Sell" and transferSelection.Ore
  local function sell(all)
-  if mode~="Sell" then return end
+  if mode~="Sell" or componentPopup or pickaxeStats or cropDetails or sellUnits<1 then return end
   local basket={}
   for _,id in Config.InventoryOreOrder do
    basket[id]=ore and (id==ore and (all and storage[id].Value or math.clamp(selection[id],0,storage[id].Value)) or 0) or storage[id].Value
@@ -643,32 +646,46 @@ local function drawSell()
  end
  local hint=UI.Text(footer,"",UDim2.new(1,0,0,22),nil,13)
  if ore then
-  -- Replace the entire sale contents, including the bulk-sale footer.
-  local row=UI.Row(body,174);row.Name="SaleQuantity";row.BackgroundTransparency=1
-  local icon=UI.Preview(row,"Ore",Config.Ores[ore].Color);icon.Size=UDim2.fromOffset(90,80);icon.Position=UDim2.new(.5,-45,0,0)
-  local heading=UI.Text(row,ore.." • "..source,UDim2.new(1,-16,0,32),UDim2.fromOffset(8,82),20);heading.Name="SaleOreHeading"
-  local controls=Instance.new("Frame");controls.Name="QuantityControls";controls.Size=UDim2.new(1,-16,0,54);controls.Position=UDim2.fromOffset(8,118);controls.BackgroundTransparency=1;controls.Parent=row
-  local amount=UI.Text(controls,"",UDim2.new(1,0,0,28));amount.Name="Quantity"
+  local row,controls,quantity,unit=UI.SaleCard(body,ore.." • "..source)
+  local icon=UI.Preview(row,"Ore",Config.Ores[ore].Color)
+  icon.Size=UDim2.fromOffset(54,54)
+  icon.Position=UDim2.fromOffset(6,4)
+  icon.CurrentCamera.FieldOfView=35
+  unit.Text="◉ "..compact(Config.Ores[ore].Value).." each"
   local sellButton=UI.Button(footer,"",UDim2.new(.68,-6,0,44),UDim2.new(.32,6,0,26),function()sell(false)end);sellButton.Name="SellQuantity"
-  UI.Button(footer,"Close",UDim2.new(.32,-6,0,44),UDim2.fromOffset(0,26),function()transferSelection=nil;render()end).Name="CloseSaleQuantity"
-  local slider=UI.Slider(controls,function()return 0,storage[ore].Value,selection[ore]end,function(n)
-   selection[ore]=n;sellUnits=n;sellTotal=n*Config.Ores[ore].Value;amount.Text=compact(n).." / "..compact(storage[ore].Value).." • ◉ "..compact(Config.Ores[ore].Value).." each"
-   sellButton.Text="Sell "..compact(n).." "..ore.." • ◉ "..compact(n*Config.Ores[ore].Value)
+  UI.Button(footer,"Back",UDim2.new(.32,-6,0,44),UDim2.fromOffset(0,26),function()transferSelection=nil;render()end).Name="CloseSaleQuantity"
+  local function range()
+   return 0,storage[ore].Value,selection[ore]
+  end
+  local slider=UI.Slider(controls,range,function(n)
+   selection[ore]=n
+   sellUnits=n
+   sellTotal=n*Config.Ores[ore].Value
+   quantity.Text=compact(n).." / "..compact(storage[ore].Value).." in "..source
+   hint.Text="Remaining in "..source..": "..compact(storage[ore].Value-n)
+   sellButton.Text="Sell "..compact(n).." • ◉ "..compact(sellTotal)
    sellButton.BackgroundColor3=n>0 and UI.Colors.Accent or UI.Colors.Row
-  end,function(n)selection[ore]=n end)
+   sellButton.Interactable=n>0
+  end,function() end)
   controls:FindFirstChildOfClass("TextButton").Name="SaleSlider"
-  watch(function()
-   selection[ore]=math.clamp(selection[ore],0,storage[ore].Value);slider()
-   sellUnits=selection[ore];sellTotal=sellUnits*Config.Ores[ore].Value
+  UI.SaleSteps(row,range,function(n)
+   selection[ore]=n
+   slider()
   end)
+  watch(slider)
  else
   UI.Button(UI.Row(body,36),"← Sell menu • "..source,UDim2.fromScale(1,1),nil,function()sellSource=nil;render()end)
-  local details={};local grid=tileGrid(156)
+  local details={}
+  local grid=tileGrid(156)
   for _,id in Config.InventoryOreOrder do
    if storage[id].Value>0 then
-    local row=UI.Button(grid,"",UDim2.new(),nil,function()selection[id]=storage[id].Value;transferSelection={Ore=id,Source="Sell"};render()end);row.Name="SellOre_"..id
+    local row,count,subtotal=UI.SaleTile(grid,"SellOre_"..id,id,function()
+     selection[id]=storage[id].Value
+     transferSelection={Ore=id,Source="Sell"}
+     render()
+    end)
+    details[id]={Count=count,Subtotal=subtotal}
     local icon=UI.Preview(row,"Ore",Config.Ores[id].Color);icon.Size=UDim2.new(1,-12,0,78);icon.Position=UDim2.fromOffset(6,2);icon.CurrentCamera.FieldOfView=35
-    details[id]=UI.Text(row,"",UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),12)
    end
   end
   if not next(details) then labelRow("No ores here to sell.",50) end
@@ -678,12 +695,23 @@ local function drawSell()
    sellTotal=0;sellUnits=0
    for _,id in Config.InventoryOreOrder do
     local n=storage[id].Value;local value=n*Config.Ores[id].Value;sellTotal+=value;sellUnits+=n
-    if details[id] then details[id].Text=id.." • ◉ "..compact(Config.Ores[id].Value).." each\n"..compact(n).." • ◉ "..compact(value) end
+    if details[id] then
+     details[id].Count.Text="×"..compact(n)
+     details[id].Subtotal.Text="◉ "..compact(value)
+    end
    end
+   sellButton.Text=sellUnits>0 and ("Sell All  •  ◉ "..compact(sellTotal)) or "Sell All"
+   sellButton.Interactable=sellUnits>0
    sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
   end)
  end
- watch(function()hint.Text=Input.TouchEnabled and (ore and "Choose a quantity or sell all of this ore." or "Sell all ores from "..source.." • ◉ "..compact(sellTotal)) or (ore and "Hold E to sell the chosen quantity" or "Hold E to sell all • ◉ "..compact(sellTotal))end)
+ if not ore then
+  watch(function()
+   local summary=compact(sellUnits).." ore from "..source
+   if sellUnits==0 then hint.Text="";return end
+   hint.Text=Input.TouchEnabled and summary or summary.."  •  Hold E to sell all"
+  end)
+ end
  local connection=RunService.RenderStepped:Connect(function()
   if mode~="Sell" or not hint.Parent then return end
   if sellHeld then
@@ -1112,7 +1140,8 @@ render=function()
  if mode=="HalloweenLocked" then panel.Visible=false;return end
  local farmCategoryMenu=farmMode and (mode=="Pickaxes" and not shopPage or mode=="Items" and not itemPage
   or mode=="Temple" and upgradePages and not upgradePage)
- limits.MaxSize=farmCategoryMenu and Vector2.new(824,278) or Vector2.new(1400,1100)
+ local saleDetail=mode=="Sell" and (saleCrop or (transferSelection and transferSelection.Source=="Sell"))
+ limits.MaxSize=saleDetail and Vector2.new(552,324) or farmCategoryMenu and Vector2.new(824,278) or Vector2.new(1400,1100)
  panel.Size=UDim2.new(.96,0,1,mode=="Inventory" and -110 or -16)
  panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
@@ -1230,6 +1259,10 @@ Actions:BindActionAtPriority("OpenInventory",function(_,state)
 end,false,3000,Enum.KeyCode.B)
 Actions:BindActionAtPriority("HoldToSell",function(_,state)
  if mode~="Sell" or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+ if cropDetails or pickaxeStats or componentPopup then
+  sellHeld=false
+  return Enum.ContextActionResult.Sink
+ end
  if farmMode then
   if state==Enum.UserInputState.Begin and farmSellAction and not saleCrop then farmSellAction() end
   return Enum.ContextActionResult.Sink

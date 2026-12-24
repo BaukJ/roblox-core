@@ -91,7 +91,7 @@ local function update()
  admin.Position=UDim2.fromOffset(16,(runLimitRow and 250 or 170)+count*86)
  panel.Size=UDim2.fromOffset(400,(runLimitRow and 258 or 184)+count*86+(admin.Visible and 54 or 0))
  if resizePanel then resizePanel() end
- cog.Visible=true
+ cog.Visible=not player:GetAttribute("LocalShopActive")
  if blocked() then close() end
 end
 for _,name in {"AdminEnabled","AutoMine","AutoRun","AutoMineEnabled","AutoRunEnabled","RunSpeedLimit","ProfileReady","Teleporting","LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do player:GetAttributeChangedSignal(name):Connect(update) end
