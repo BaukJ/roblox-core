@@ -31,7 +31,7 @@ local function set(value)
  if wanted==value then return end
  wanted=value; predictSprint(value); remote:FireServer(value)
 end
-Actions:BindAction("Sprint",function(_,state,input)
+UI.BindTouchAction(Actions,"Sprint",function(_,state,input)
  if automatic() then return Enum.ContextActionResult.Sink end
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
   set(true)
@@ -39,7 +39,7 @@ Actions:BindAction("Sprint",function(_,state,input)
   set(false)
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
-end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
+end,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
 Actions:SetTitle("Sprint","Run")
 if Config.Features.Crops then UI.TouchActionAroundJump(Actions,"Sprint",90,98,false)
 else Actions:SetPosition("Sprint",UDim2.fromScale(.2,.65)) end

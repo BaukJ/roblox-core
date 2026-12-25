@@ -77,10 +77,71 @@ function UI.DesktopActions()
  return not Input.TouchEnabled and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
 end
 
+local touchHandlers={}
+local fallbackButtons={}
+function UI.BindTouchAction(actions,name,handler,...)
+ touchHandlers[name]=handler
+ actions:BindAction(name,handler,true,...)
+end
+
+-- A session started with a keyboard can gain TouchGui without Roblox creating
+-- ContextActionGui. GetButton can yield indefinitely while that layer is missing.
+function UI.ActionButton(actions,name)
+ local gui=game.Players.LocalPlayer.PlayerGui
+ local button=fallbackButtons[name]
+ local native=gui:FindFirstChild("ContextActionGui")
+ local touch=Input.TouchEnabled and gui:FindFirstChild("TouchGui")
+ if native or not touch then
+  if button then button:Destroy();fallbackButtons[name]=nil end
+  if native and Input.TouchEnabled then return actions:GetButton(name) end
+  return nil
+ end
+ local handler=touchHandlers[name]
+ if not handler then return nil end
+ if not button or button.Parent~=touch then
+  button=Instance.new("ImageButton")
+  button.Name=name
+  button.Visible=false
+  button.BackgroundColor3=Color3.fromRGB(38,41,46)
+  button.BackgroundTransparency=.35
+  button.ZIndex=5
+  Instance.new("UICorner",button).CornerRadius=UDim.new(1,0)
+  local stroke=Instance.new("UIStroke",button)
+  stroke.Color=Color3.new(1,1,1)
+  stroke.Transparency=.5
+  stroke.Thickness=2
+  local label=UI.Text(button,"",UDim2.new(1,-4,1,0),UDim2.fromOffset(2,0),13)
+  label.Name="ActionTitle"
+  label.Font=Enum.Font.GothamBold
+  label.TextStrokeTransparency=.2
+  label.ZIndex=6
+  local held
+  local function finish(state)
+   if not held then return end
+   local input=held
+   held=nil
+   handler(name,state,input)
+  end
+  button.InputBegan:Connect(function(input)
+   if held or input.UserInputType~=Enum.UserInputType.Touch then return end
+   held=input
+   handler(name,Enum.UserInputState.Begin,input)
+  end)
+  button.InputEnded:Connect(function(input)
+   if input==held then finish(Enum.UserInputState.End) end
+  end)
+  button.Destroying:Connect(function() finish(Enum.UserInputState.Cancel) end)
+  button.Parent=touch
+  fallbackButtons[name]=button
+ end
+ button.ActionTitle.Text=actions:GetBoundActionInfo(name).title or ""
+ return button
+end
+
 -- ContextActionService's button frame is anchored at the bottom-right safe area.
 function UI.TouchAction(actions,name,x,y,visible,avoidJump)
  if game.Players.LocalPlayer:GetAttribute("LocalCustomToolbelt") then y+=86 end
- local button=actions:GetButton(name)
+ local button=UI.ActionButton(actions,name)
  if button then
   button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5)
   button.Position=UDim2.new(1,-x,1,-y);button.Visible=visible
@@ -99,7 +160,7 @@ function UI.TouchAction(actions,name,x,y,visible,avoidJump)
 end
 -- Place a touch action on a quarter-circle around Roblox's Jump button.
 function UI.TouchActionAroundJump(actions,name,angleDegrees,radius,visible)
- local button=actions:GetButton(name)
+ local button=UI.ActionButton(actions,name)
  if not button then return end
  button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5);button.Visible=visible
  local touch=game.Players.LocalPlayer.PlayerGui:FindFirstChild("TouchGui")
