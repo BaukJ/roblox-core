@@ -169,14 +169,15 @@ local function sizeBar()
  local start=bagWidth+10
  local available=math.max(40,root.AbsoluteSize.X-start)
  local content=count>0 and count*(cardWidth+6)-6 or 0
- local width=math.min(available,content)
+ local overflow=content>available
+ local arrowSpace=overflow and 24 or 0
+ local width=math.min(math.max(40,available-2*arrowSpace),content)
  strip.Size=UDim2.fromOffset(width,cardHeight+4)
  strip.Position=UDim2.fromOffset(start+(available-width)/2,0)
  strip.CanvasSize=UDim2.fromOffset(content,cardHeight)
- local overflow=content>width+1
  previous.Visible=overflow;nextButton.Visible=overflow
- previous.Position=UDim2.fromOffset(strip.Position.X.Offset,cardHeight/2-14)
- nextButton.Position=UDim2.fromOffset(strip.Position.X.Offset+width-22,cardHeight/2-14)
+ previous.Position=UDim2.fromOffset(strip.Position.X.Offset-arrowSpace,cardHeight/2-14)
+ nextButton.Position=UDim2.fromOffset(strip.Position.X.Offset+width+2,cardHeight/2-14)
  for _,button in buttons do button.Size=UDim2.fromOffset(cardWidth,cardHeight) end
  -- Reserve the bottom strip for shortcuts rather than covering the native joystick/jump.
  local touch=player.PlayerGui:FindFirstChild("TouchGui")
