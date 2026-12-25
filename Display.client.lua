@@ -153,11 +153,8 @@ local function shop(object)
 end
 
 local function belt(object)
-	if object:IsA("TextButton") then
-		local bag = object.Name == "BagButton"
-		-- Occupied slots receive live equipped and unavailable colors from the belt.
-		if bag then object.BackgroundColor3 = hex("815734") end
-		button(object, bag and gold or mint)
+	if object.Name == "BagButton" then
+		button(object, gold)
 	elseif object.Name == "Caption" then
 		if object.Parent.Name == "BagButton" then
 			itemPreview(object.Parent, .84, .30)
@@ -165,7 +162,7 @@ local function belt(object)
 			itemPreview(object.Parent, .68, .22)
 		end
 		object.BackgroundColor3 = hex("10282B")
-		object.BackgroundTransparency = .08
+		object.BackgroundTransparency = object.Parent.Name == "BagButton" and .55 or .08
 		if object.TextColor3 == UI.Colors.Text then object.TextColor3 = cream end
 	elseif object.Name == "Hotkey" then
 		object.TextColor3 = gold

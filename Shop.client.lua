@@ -840,7 +840,24 @@ local function drawSharedBin()
  end,function(n)amount=n end);watch(update)
  for _,v in componentPopup:GetDescendants() do if v:IsA('GuiObject') then v.ZIndex=6 end end
 end
+local Belt=require(remotes.ToolbeltRules)
+local function shortcutSlots()
+ local slots={}
+ for i,key in Belt.Decode(player:GetAttribute("ToolbeltSlots")) do
+  if key~="" then slots[key]=i end
+ end
+ return slots
+end
+player:GetAttributeChangedSignal("ToolbeltSlots"):Connect(function()
+ if mode~="Inventory" then return end
+ local slots=shortcutSlots()
+ for _,card in body:GetDescendants() do
+  local key=card:GetAttribute("BeltKey")
+  if key then UI.BeltNumber(card,slots[key]) end
+ end
+end)
 local function drawInventory()
+ local slots=shortcutSlots()
  local pending=player:GetAttribute("PendingTeleportCrystals") or 0
  pending+=(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)
  if pending>0 then labelRow(pending.." supplies are at the item shop for pickup. Your bag was full.",44) end
@@ -850,12 +867,16 @@ local function drawInventory()
  local count=0
  local function item(name,caption,icon,color,key,callback,spec,order)
   count+=1
+  local title,amount,detail=caption:match("^(.-) (×%d+)(.*)$")
+  if amount then caption=title..detail end
   local card=UI.ItemTile(grid,name,caption,icon,color,function()
    if os.clock()<(player:GetAttribute("LocalBeltSuppressClickUntil") or 0) then return end
    if callback then callback() end
   end,spec)
   card.LayoutOrder=order or count
+  if amount then UI.StackCount(card,amount) end
   if key then
+   UI.BeltNumber(card,slots[key])
    card:SetAttribute("BeltKey",key)
    if farmMode then FarmView.BindItemInfo(card,key,showItemInfo) end
   end
@@ -868,7 +889,7 @@ local function drawInventory()
   if farmMode and not farmSupply or not farmMode and key=="SuperBoosts" then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key=="TeleportCrystals" then label="Teleport orb" end
   if n>0 then
-   local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
+   local card=item(action,label.." ×"..n,icon,nil,key,function() request(action) end,nil,-4+index)
    if key=="Torches" then
     UI.Durability(card,Rules.TorchFraction(player))
     local connection=RunService.Heartbeat:Connect(function() if card.Parent then UI.Durability(card,Rules.TorchFraction(player)) end end)

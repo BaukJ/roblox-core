@@ -26,6 +26,7 @@ gui.Name="Toolbelt";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOr
 local root=Instance.new("Frame")
 root.Name="Bar";root.BackgroundTransparency=1;root.Size=UDim2.new(1,-24,0,76);root.Position=UDim2.new(0,12,1,-82);root.Parent=gui
 local bag,bagLabel=UI.ItemTile(root,"BagButton","Bag","Bag",nil,function() toggle:Fire() end)
+bagLabel.TextSize=11
 local fill=Instance.new("Frame")
 fill.Name="CapacityFill";fill.BorderSizePixel=0;fill.BackgroundTransparency=.45;fill.AnchorPoint=Vector2.new(0,1);fill.Position=UDim2.fromScale(0,1);fill.Size=UDim2.fromScale(1,0);fill.Parent=bag
 local cart,cartLabel=UI.ItemTile(root,"MinecartBox","Minecart\n0/100","Minecart",nil,function() end)
@@ -66,7 +67,7 @@ local function info(key)
   local uses=player:GetAttribute(key) or 0
   local maximum=can.Uses
   local remaining=uses>0 and (uses-1)%maximum+1 or 0
-  return can.Name,"WateringCan",nil,remaining/maximum,key
+  return can.Name.." ×"..math.ceil(uses/maximum),"WateringCan",nil,remaining/maximum,key
  end
  if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
  local clearing=Config.Features.Crops and Config.FarmClearingTools[key]
@@ -146,35 +147,8 @@ local function equip(key)
  end
  if player:GetAttribute("LocalBagOpen") then toggle:Fire() end
 end
-local function updateStackCount(button,count)
- local track=button:FindFirstChild("DurabilityBar") or button:FindFirstChild("StackBar")
- if not track then
-  track=Instance.new("Frame")
-  track.Name="StackBar"
-  track.BackgroundColor3=UI.Colors.Panel
-  track.BorderSizePixel=0
-  track.ZIndex=5
-  track.Parent=button
- end
- local text=track:FindFirstChild("StackCount")
- if not text then
-  text=UI.Text(track,"",UDim2.fromScale(1,1),nil,12)
-  text.Name="StackCount"
-  text.ZIndex=7
-  text.TextColor3=Color3.new(1,1,1)
-  text.TextStrokeColor3=Color3.new(0,0,0)
-  text.TextStrokeTransparency=0
-  text.Font=Enum.Font.GothamBold
-  track.Size=UDim2.new(1,-6,0,16)
-  track.AnchorPoint=Vector2.new(0,1)
-  track.Position=UDim2.new(0,3,1,-3)
-  button.Caption.Size=UDim2.new(1,-6,.58,-18)
- end
- text.Text=count
-end
-
 local function showShortcutNumbers()
- return Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ return player:GetAttribute("LocalBagOpen")==true or Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
 end
 local function sizeBar()
  local editing=player:GetAttribute("LocalBagOpen")==true
@@ -187,9 +161,12 @@ local function sizeBar()
  local mobile=Input.TouchEnabled
  cardWidth=mobile and 70 or 82;cardHeight=mobile and 68 or 76
  root.Size=UDim2.new(1,-72,0,cardHeight+4);root.Position=UDim2.new(0,12,1,-cardHeight-10)
- bag.Size=UDim2.fromOffset(cardWidth+8,cardHeight)
- cart.Size=bag.Size;cart.Position=UDim2.fromOffset(0,-cardHeight-6)
- local start=cardWidth+18
+ local bagWidth=cardWidth-8
+ bag.Size=UDim2.fromOffset(bagWidth,cardHeight+6)
+ bag.Position=UDim2.fromOffset(0,-6)
+ cart.Size=UDim2.fromOffset(cardWidth+8,cardHeight)
+ cart.Position=UDim2.fromOffset(0,-cardHeight-12)
+ local start=bagWidth+10
  local available=math.max(40,root.AbsoluteSize.X-start)
  local content=count>0 and count*(cardWidth+6)-6 or 0
  local width=math.min(available,content)
@@ -222,9 +199,7 @@ local function redraw()
   label.TextSize=11
   if kind then label.Size=UDim2.new(1,-6,.58,0);label.Position=UDim2.new(0,3,.42,0) else label.Visible=player:GetAttribute("LocalBagOpen")==true end
   if kind and not Belt.Has(player,key) then button.BackgroundColor3=Color3.fromRGB(56,61,68);view.ImageTransparency=.65;label.TextColor3=Color3.fromRGB(159,164,171) end
-  local hotkey=UI.Text(button,i==10 and "0" or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
-  hotkey.Visible=showShortcutNumbers()
-  hotkey.Name="Hotkey";hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
+  UI.BeltNumber(button,i).Visible=showShortcutNumbers()
   local marker=Instance.new("Frame")
   marker.Name="EquippedMarker";marker.BackgroundTransparency=1;marker.BorderSizePixel=0
   marker.Position=UDim2.fromOffset(2,2);marker.Size=UDim2.new(1,-4,1,-4)
@@ -349,7 +324,7 @@ Run.Heartbeat:Connect(function(dt)
    local title,count=caption:match("^(.-) (×%d+)$")
    label.Text=title or caption
    if count then
-    updateStackCount(button,count)
+    UI.StackCount(button,count)
    end
    if fraction then UI.Durability(button,fraction) end
    local empty=not available

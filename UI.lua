@@ -72,6 +72,11 @@ function UI.Responsive(gui,callback)
  GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(update)
  update()
 end
+-- A mouse event on a touch device can change PreferredInput while Jump stays on screen.
+function UI.DesktopActions()
+ return not Input.TouchEnabled and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+end
+
 -- ContextActionService's button frame is anchored at the bottom-right safe area.
 function UI.TouchAction(actions,name,x,y,visible,avoidJump)
  if game.Players.LocalPlayer:GetAttribute("LocalCustomToolbelt") then y+=86 end
@@ -913,18 +918,68 @@ function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
  local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,5);corner.Parent=text
  return card,text,view
 end
+function UI.BeltNumber(card,slot)
+ local badge=card:FindFirstChild("Hotkey")
+ if not badge then
+  badge=UI.Text(card,"",UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
+  badge.Name="Hotkey"
+  badge.ZIndex=4
+  badge.TextColor3=UI.Colors.Gold
+  badge.BackgroundColor3=UI.Colors.Panel
+  badge.BackgroundTransparency=.25
+ end
+ badge.Visible=slot~=nil
+ badge.Text=slot==10 and "0" or tostring(slot or "")
+ return badge
+end
+
+function UI.StackCount(button,count)
+ local track=button:FindFirstChild("DurabilityBar") or button:FindFirstChild("StackBar")
+ if not track then
+  track=Instance.new("Frame")
+  track.Name="StackBar"
+  track.BackgroundColor3=UI.Colors.Panel
+  track.BorderSizePixel=0
+  track.ZIndex=5
+  track.Parent=button
+ end
+ local text=track:FindFirstChild("StackCount")
+ if not text then
+  text=UI.Text(track,"",UDim2.fromScale(1,1),nil,12)
+  text.Name="StackCount"
+  text.ZIndex=7
+  text.TextColor3=Color3.new(1,1,1)
+  text.TextStrokeColor3=Color3.new(0,0,0)
+  text.TextStrokeTransparency=0
+  text.Font=Enum.Font.GothamBold
+  track.Size=UDim2.new(1,-6,0,16)
+  track.AnchorPoint=Vector2.new(0,1)
+  track.Position=UDim2.new(0,3,1,-3)
+  local caption=button.Caption
+  caption.Size=UDim2.new(1,-6,1-caption.Position.Y.Scale,-18)
+ end
+ text.Text=count
+end
+
 -- Reusable wear meter, orange below 34%; a stack shows only its active item's wear.
 function UI.Durability(card,fraction)
- local track=card:FindFirstChild("DurabilityBar")
+ local track=card:FindFirstChild("DurabilityBar") or card:FindFirstChild("StackBar")
  if not track then
   track=Instance.new("Frame");track.Name="DurabilityBar";track.BorderSizePixel=0
   track.BackgroundColor3=Color3.fromRGB(16,31,25);track.BackgroundTransparency=.15;track.ZIndex=5
   track.AnchorPoint=Vector2.new(0,1);track.Position=UDim2.new(0,3,1,-3);track.Size=UDim2.new(1,-6,0,6);track.Parent=card
   Instance.new("UICorner",track).CornerRadius=UDim.new(0,3)
-  local fill=Instance.new("Frame");fill.Name="Remaining";fill.BorderSizePixel=0;fill.BackgroundColor3=Color3.fromRGB(74,180,108);fill.ZIndex=6;fill.Parent=track
-  Instance.new("UICorner",fill).CornerRadius=UDim.new(0,3)
   local caption=card:FindFirstChild("Caption")
   if caption then local s=caption.Size;caption.Size=UDim2.new(s.X.Scale,s.X.Offset,s.Y.Scale,s.Y.Offset-8) end
+ end
+ if not track:FindFirstChild("Remaining") then
+  track.Name="DurabilityBar"
+  local fill=Instance.new("Frame")
+  fill.Name="Remaining"
+  fill.BorderSizePixel=0
+  fill.ZIndex=6
+  fill.Parent=track
+  Instance.new("UICorner",fill).CornerRadius=UDim.new(0,3)
  end
  track.Remaining.Size=UDim2.fromScale(math.clamp(fraction,0,1),1)
  track.Remaining.BackgroundColor3=fraction<.34 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
