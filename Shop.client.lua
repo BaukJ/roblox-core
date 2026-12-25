@@ -862,8 +862,13 @@ local function drawInventory()
  pending+=(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)
  if pending>0 then labelRow(pending.." supplies are at the item shop for pickup. Your bag was full.",44) end
  local grid=Instance.new("Frame");grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
- local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129))
- layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112);layout.CellPadding=UDim2.fromOffset(9,9);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+ local layout=Instance.new("UIGridLayout")
+ local columns=math.max(2,math.floor((grid.AbsoluteSize.X+9)/129))
+ layout.FillDirectionMaxCells=columns
+ layout.CellSize=UDim2.new(1/columns,-math.ceil((columns-1)*9/columns),0,112)
+ layout.CellPadding=UDim2.fromOffset(9,9)
+ layout.SortOrder=Enum.SortOrder.LayoutOrder
+ layout.Parent=grid
  local count=0
  local function item(name,caption,icon,color,key,callback,spec,order)
   count+=1
