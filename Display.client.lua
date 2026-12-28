@@ -163,7 +163,7 @@ local function belt(object)
 		end
 		object.BackgroundColor3 = hex("10282B")
 		object.BackgroundTransparency = object.Parent.Name == "BagButton" and .55 or .08
-		if object.TextColor3 == UI.Colors.Text then object.TextColor3 = cream end
+		if object:IsA("TextLabel") and object.TextColor3 == UI.Colors.Text then object.TextColor3 = cream end
 	elseif object.Name == "Hotkey" then
 		object.TextColor3 = gold
 	end
@@ -181,11 +181,13 @@ local function goal(object)
 end
 
 local function controls(object)
-	if options.ActionButtons[object.Name] then
+	if options.ActionButtons[object.Name] and object:IsA("GuiButton") then
 		button(object, gold)
 		wash(object, Color3.new(1,1,1), hex("B5D9CC"))
-		object.TextColor3 = cream
-		readable(object)
+		if object:IsA("TextButton") then
+			object.TextColor3 = cream
+			readable(object)
+		end
 	end
 end
 
