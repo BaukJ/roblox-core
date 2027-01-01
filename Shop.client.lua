@@ -16,7 +16,7 @@ local BagModel=require(remotes.BagModel)
 local farmMode=Config.Features.Crops==true
 local FarmCatalog=farmMode and require(remotes.FarmCatalog)
 local FarmView=farmMode and require(remotes.FarmShopView)
-local farmBag=farmMode and player:WaitForChild("FarmBag")
+local farmBag=farmMode and player:WaitForChild("FarmBag") or nil
 local shopPage,saleCrop,itemPage,upgradePage
 local upgradePages=Config.UpgradeStall and Config.UpgradeStall.Pages
 local MinerPreview=require(remotes.MinerPreview)
